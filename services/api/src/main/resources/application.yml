@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: suiyi-api
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    # 日志中保留请求 ID，后续接入审计日志和链路追踪时复用。
+    level: "%5p [${spring.application.name:},%X{traceId:-}]"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: db
+  autoconfigure:
+    exclude: []
+  datasource:
+    url: ${DATABASE_JDBC_URL:jdbc:postgresql://localhost:5432/suiyi_dev}
+    username: ${POSTGRES_USER:suiyi_dev}
+    password: ${POSTGRES_PASSWORD:dev_change_me_postgres_password}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: ${FLYWAY_LOCATIONS:filesystem:../../database/migrations}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: db-dev
+  flyway:
+    locations: ${FLYWAY_DEV_LOCATIONS:filesystem:../../database/migrations,filesystem:../../database/dev-seeds}

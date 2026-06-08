@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web install/build 占位
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 安装并构建 Next.js
+        run: |
+          if [ -f apps/web/package.json ]; then
+            cd apps/web
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+            npm run build --if-present
+          else
+            echo "apps/web/package.json 暂未创建，跳过 Web 构建占位。"
+          fi
+
+  java:
+    name: Java Maven build 占位
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: 构建 Spring Boot API
+        run: |
+          if [ -f services/api/pom.xml ]; then
+            mvn -f services/api/pom.xml -B verify
+          else
+            echo "services/api/pom.xml 暂未创建，跳过 API Maven 构建占位。"
+          fi
+
+      - name: 构建 Spring Boot Worker
+        run: |
+          if [ -f services/worker/pom.xml ]; then
+            mvn -f services/worker/pom.xml -B verify
+          else
+            echo "services/worker/pom.xml 暂未创建，跳过 Worker Maven 构建占位。"
+          fi
+
+  database:
+    name: 数据库迁移静态检查占位
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 检查迁移文件命名和危险语句
+        run: ./scripts/check-migrations.ps1
